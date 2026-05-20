@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Primary SEO -->
+  <title>Speakeasy — Rephrase Anything in a Famous Voice</title>
+  <meta name="description" content="Paste any text and hear it spoken by Alan Greenspan, Donald Trump, Kamala Harris, Boris Johnson, or your own custom persona. Powered by Grok AI." />
+  <meta name="keywords" content="text transformer, AI voice, rephrase, Greenspan, Trump, Kamala, Boris Johnson, writing tool, AI paraphrase" />
+  <meta name="author" content="Eloquentix" />
+  <link rel="canonical" href="https://speakeasy.eloquentix.com/" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://speakeasy.eloquentix.com/" />
+  <meta property="og:title" content="Speakeasy — Rephrase Anything in a Famous Voice" />
+  <meta property="og:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, or your own persona. Powered by Grok AI." />
+  <meta property="og:site_name" content="Speakeasy" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Speakeasy — Rephrase Anything in a Famous Voice" />
+  <meta name="twitter:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, or your own persona." />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Speakeasy",
+    "url": "https://speakeasy.eloquentix.com",
+    "description": "Rephrase any text in the speaking style of famous public figures using Grok AI.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <!-- Favicon (emoji) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>" />
+
+  <!-- Perf: preconnect to Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link rel="stylesheet" href="style.css" />
+  <script>window.SPEAKEASY_API_URL = '';</script>
+</head>
+<body>
+
+<header>
+  <h1>Speak<span>easy</span></h1>
+  <p class="tagline">Type anything. Pick a voice. Watch it transform.</p>
+</header>
+
+<div class="persona-bar">
+  <button class="persona-btn active" data-persona="greenspan">
+    <span class="icon">🏛️</span> Greenspan
+  </button>
+  <button class="persona-btn" data-persona="trump">
+    <span class="icon">🦅</span> Trump
+  </button>
+  <button class="persona-btn" data-persona="kamala">
+    <span class="icon">⭐</span> Kamala
+  </button>
+  <button class="persona-btn" data-persona="boris">
+    <span class="icon">🎩</span> Boris
+  </button>
+  <button class="persona-btn" data-persona="unhinged">
+    <span class="icon">🔥</span> Unhinged
+  </button>
+  <button class="persona-btn" data-persona="custom">
+    <span class="icon">✏️</span> Custom
+  </button>
+</div>
+
+<div class="custom-prompt-wrap" id="custom-prompt-wrap">
+  <label for="custom-prompt">Describe your persona</label>
+  <textarea id="custom-prompt" placeholder="e.g. You are Yoda from Star Wars. Rephrase text in Yoda's inverted speech patterns..."></textarea>
+</div>
+
+<main>
+  <div class="panel">
+    <span class="panel-label">Your text</span>
+    <textarea id="input-text" placeholder="Throw your corporate slop in here"></textarea>
+    <div class="word-count" id="word-count">0 / 1000 words</div>
+    <div class="btn-row">
+      <button id="translate-btn" disabled>Translate</button>
+    </div>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div class="panel">
+    <span class="panel-label">Their words</span>
+    <textarea id="output-text" readonly placeholder="The translation will appear here..."></textarea>
+    <div class="btn-row">
+      <div class="attribution" id="attribution"></div>
+      <button id="copy-btn" disabled>Copy</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span id="footer-quote"></span><br />
+  <strong id="footer-by"></strong>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
