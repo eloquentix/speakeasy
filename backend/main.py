@@ -158,6 +158,97 @@ async def translate(req: TranslateRequest, request: Request):
     )
 
 
+class RefineRequest(BaseModel):
+    original_input: str
+    current_output: str
+    persona: str
+    custom_prompt: Optional[str] = None
+    instruction: str
+    history: list[dict] = []
+
+
+@app.post("/refine")
+async def refine(req: RefineRequest, request: Request):
+    ip = request.client.host if request.client else "unknown"
+    check_rate_limit(ip)
+
+    persona = req.persona.lower()
+    if persona not in PERSONAS and persona != "custom":
+        raise HTTPException(status_code=400, detail=f"Unknown persona: {persona}")
+
+    if persona == "custom":
+        if not req.custom_prompt or not req.custom_prompt.strip():
+            raise HTTPException(status_code=400, detail="Custom prompt is required for the custom persona.")
+        base_prompt = req.custom_prompt.strip() + CUSTOM_SUFFIX
+    else:
+        base_prompt = PERSONAS[persona]
+
+    if not GROK_API_KEY:
+        raise HTTPException(status_code=500, detail="API key not configured.")
+
+    if not req.instruction.strip():
+        raise HTTPException(status_code=400, detail="Refinement instruction cannot be empty.")
+
+    persona_name = PERSONA_NAMES.get(persona, "Custom Persona")
+
+    system_prompt = f"""{base_prompt}
+
+---
+
+The user originally submitted this text:
+{req.original_input}
+
+You previously rephrased it as:
+{req.current_output}
+
+The user now wants to adjust the rephrasing with this instruction: {req.instruction}
+
+Rephrase the original text again in your full persona style, incorporating the instruction. Do not acknowledge or mention the instruction — simply deliver the improved rephrasing directly."""
+
+    messages = [{"role": "system", "content": system_prompt}]
+    for h in req.history:
+        if h.get("role") in ("user", "assistant") and h.get("content"):
+            messages.append({"role": h["role"], "content": h["content"]})
+    messages.append({"role": "user", "content": req.instruction})
+
+    async def generate() -> AsyncIterator[str]:
+        try:
+            client = AsyncOpenAI(api_key=GROK_API_KEY, base_url="https://api.x.ai/v1")
+            stream = await client.chat.completions.create(
+                model="grok-3-fast",
+                messages=messages,
+                max_tokens=4096,
+                stream=True,
+            )
+            response_chunks = []
+            async for chunk in stream:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    response_chunks.append(delta)
+                    yield sse("chunk", delta)
+            response_text = "".join(response_chunks)
+            entry = {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "ip": ip,
+                "type": "refinement",
+                "persona": persona,
+                "persona_name": persona_name,
+                "instruction": req.instruction,
+                "output": response_text,
+            }
+            with LOG_FILE.open("a") as f:
+                f.write(json.dumps(entry) + "\n")
+            yield sse("done", persona_name)
+        except Exception as e:
+            yield sse("error", str(e))
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
