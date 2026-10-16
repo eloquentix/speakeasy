@@ -6,8 +6,8 @@
 
   <!-- Primary SEO -->
   <title>Speakeasy — Rephrase Anything in a Famous Voice</title>
-  <meta name="description" content="Paste any text and hear it spoken by Alan Greenspan, Donald Trump, Kamala Harris, Boris Johnson, or your own custom persona. Powered by Grok AI." />
-  <meta name="keywords" content="text transformer, AI voice, rephrase, Greenspan, Trump, Kamala, Boris Johnson, writing tool, AI paraphrase" />
+  <meta name="description" content="Paste any text and hear it spoken by Alan Greenspan, Donald Trump, Kamala Harris, Boris Johnson, Antonin Scalia, Nicușor Dan, Grok Unhinged, or your own custom persona. Powered by Grok AI." />
+  <meta name="keywords" content="text transformer, AI voice, rephrase, Greenspan, Trump, Kamala, Boris Johnson, Scalia, Nicușor Dan, writing tool, AI paraphrase" />
   <meta name="author" content="Eloquentix" />
   <link rel="canonical" href="https://speakeasy.eloquentix.com/" />
   <meta name="robots" content="index, follow" />
@@ -16,13 +16,13 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://speakeasy.eloquentix.com/" />
   <meta property="og:title" content="Speakeasy — Rephrase Anything in a Famous Voice" />
-  <meta property="og:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, or your own persona. Powered by Grok AI." />
+  <meta property="og:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, Scalia, Nicușor, or your own persona. Powered by Grok AI." />
   <meta property="og:site_name" content="Speakeasy" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Speakeasy — Rephrase Anything in a Famous Voice" />
-  <meta name="twitter:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, or your own persona." />
+  <meta name="twitter:description" content="Type anything, pick a famous voice, watch it transform. Greenspan, Trump, Kamala, Boris, Scalia, Nicușor, or your own persona." />
 
   <!-- Structured Data -->
   <script type="application/ld+json">
@@ -45,7 +45,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script>window.SPEAKEASY_API_URL = '';</script>
 </head>
 <body>
@@ -55,37 +55,21 @@
   <p class="tagline">Type anything. Pick a voice. Watch it transform.</p>
 </header>
 
-<div class="persona-bar">
-  <button class="persona-btn active" data-persona="greenspan">
-    <span class="icon">🏛️</span> Greenspan
-  </button>
-  <button class="persona-btn" data-persona="trump">
-    <span class="icon">🦅</span> Trump
-  </button>
-  <button class="persona-btn" data-persona="kamala">
-    <span class="icon">⭐</span> Kamala
-  </button>
-  <button class="persona-btn" data-persona="boris">
-    <span class="icon">🎩</span> Boris
-  </button>
-  <button class="persona-btn" data-persona="unhinged">
-    <span class="icon">🔥</span> Unhinged
-  </button>
-  <button class="persona-btn" data-persona="custom">
-    <span class="icon">✏️</span> Custom
-  </button>
-</div>
+<div class="persona-bar" id="persona-bar"></div>
 
 <div class="custom-prompt-wrap" id="custom-prompt-wrap">
   <label for="custom-prompt">Describe your persona</label>
-  <textarea id="custom-prompt" placeholder="e.g. You are Yoda from Star Wars. Rephrase text in Yoda's inverted speech patterns..."></textarea>
+  <textarea id="custom-prompt" maxlength="2000" placeholder="e.g. You are Yoda from Star Wars. Rephrase text in Yoda's inverted speech patterns..."></textarea>
 </div>
 
 <main>
   <div class="panel">
     <span class="panel-label">Your text</span>
     <textarea id="input-text" placeholder="Throw your corporate slop in here"></textarea>
-    <div class="word-count" id="word-count">0 / 1000 words</div>
+    <div class="input-meta">
+      <span class="kbd-hint" id="kbd-hint"></span>
+      <span class="word-count" id="word-count">0 / 1000 words</span>
+    </div>
     <div class="btn-row">
       <button id="translate-btn" disabled>Translate</button>
     </div>
@@ -108,17 +92,19 @@
     <button id="start-over-btn">↩ Start over</button>
   </div>
   <div id="chat-log" class="chat-log"></div>
+  <div id="refine-chips" class="refine-chips"></div>
   <div class="chat-input-row">
-    <textarea id="refine-input" placeholder="e.g. Make the second paragraph more aggressive..."></textarea>
+    <textarea id="refine-input" maxlength="1000" placeholder="e.g. Make the second paragraph more aggressive..."></textarea>
     <button id="refine-btn">Refine</button>
   </div>
 </section>
 
 <footer>
   <span id="footer-quote"></span><br />
-  <strong id="footer-by"></strong>
+  <strong id="footer-by"></strong><br />
+  <span class="privacy-note">Submitted text is logged anonymously to improve Speakeasy.</span>
 </footer>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

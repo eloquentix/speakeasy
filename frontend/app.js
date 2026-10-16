@@ -1,12 +1,14 @@
 const API_URL = window.SPEAKEASY_API_URL || '';
 
 const PERSONAS = {
-  greenspan: { name: 'Alan Greenspan', icon: '🏛️', loading: 'The Fed is deliberating...' },
-  trump:     { name: 'Donald Trump',   icon: '🦅', loading: 'Tremendous processing underway...' },
-  kamala:    { name: 'Kamala Harris',  icon: '⭐', loading: 'Unburdened by loading...' },
-  boris:     { name: 'Boris Johnson',  icon: '🎩', loading: 'Cracking on with it, pip pip...' },
-  unhinged:  { name: 'Grok Unhinged',  icon: '🔥', loading: 'BRAAAAIN.EXE IS OVERCLOCKING... 🔥' },
-  custom:    { name: 'Custom Persona', icon: '✏️', loading: 'Channeling the persona...' },
+  greenspan: { label: 'Greenspan', name: 'Alan Greenspan', icon: '🏛️', loading: 'The Fed is deliberating...' },
+  trump:     { label: 'Trump',     name: 'Donald Trump',   icon: '🦅', loading: 'Tremendous processing underway...' },
+  kamala:    { label: 'Kamala',    name: 'Kamala Harris',  icon: '⭐', loading: 'Unburdened by loading...' },
+  boris:     { label: 'Boris',     name: 'Boris Johnson',  icon: '🎩', loading: 'Cracking on with it, pip pip...' },
+  unhinged:  { label: 'Unhinged',  name: 'Grok Unhinged',  icon: '🔥', loading: 'BRAAAAIN.EXE IS OVERCLOCKING... 🔥' },
+  scalia:    { label: 'Scalia',    name: 'Antonin Scalia', icon: '⚖️', loading: 'Consulting the original text...' },
+  nicusor:   { label: 'Nicușor',   name: 'Nicușor Dan',    icon: '📐', loading: 'Step by step, let\'s say...' },
+  custom:    { label: 'Custom',    name: 'Custom Persona', icon: '✏️', loading: 'Channeling the persona...' },
 };
 
 const FOOTER_QUOTES = [
@@ -14,9 +16,22 @@ const FOOTER_QUOTES = [
   { text: '"Nobody knows more about trade than me."', by: '— Donald Trump' },
   { text: '"We have to start seeing it as the opportunity that is. And the opportunity is, in fact, in the future."', by: '— Kamala Harris' },
   { text: '"My friends, as I have discovered myself, there are no disasters, only opportunities. And, indeed, opportunities for fresh disasters."', by: '— Boris Johnson' },
+  { text: '"Pure applesauce."', by: '— Antonin Scalia' },
 ];
 
-let currentPersona = 'greenspan';
+const REFINE_SUGGESTIONS = [
+  { label: 'Shorter',           instruction: 'Make it shorter.' },
+  { label: 'Longer',            instruction: 'Make it longer and more elaborate.' },
+  { label: 'More over the top', instruction: 'Push the style further — more over the top.' },
+  { label: 'Tone it down',      instruction: 'Tone the style down — subtler and more restrained.' },
+];
+
+const MAX_PREVIOUS_INSTRUCTIONS = 10;
+const OUTPUT_PLACEHOLDER = 'The translation will appear here...';
+const IS_MOBILE = window.matchMedia('(max-width: 768px)');
+
+const urlPersona = new URLSearchParams(location.search).get('p');
+let currentPersona = PERSONAS[urlPersona] ? urlPersona : 'greenspan';
 let session = null;
 
 const inputEl       = document.getElementById('input-text');
@@ -30,6 +45,7 @@ const customWrap    = document.getElementById('custom-prompt-wrap');
 const customPrompt  = document.getElementById('custom-prompt');
 const footerQuote   = document.getElementById('footer-quote');
 const footerBy      = document.getElementById('footer-by');
+const kbdHint       = document.getElementById('kbd-hint');
 
 // Random footer quote
 const q = FOOTER_QUOTES[Math.floor(Math.random() * FOOTER_QUOTES.length)];
@@ -37,16 +53,31 @@ footerQuote.textContent = q.text;
 footerBy.textContent = q.by;
 
 // Persona buttons
-document.querySelectorAll('.persona-btn').forEach(btn => {
+const personaBar = document.getElementById('persona-bar');
+
+function selectPersona(key) {
+  currentPersona = key;
+  personaBar.querySelectorAll('.persona-btn').forEach(b => b.classList.toggle('active', b.dataset.persona === key));
+  document.body.style.setProperty('--accent', `var(--${key})`);
+  customWrap.classList.toggle('visible', key === 'custom');
+  clearOutput();
+  updateButtonState();
+}
+
+for (const [key, p] of Object.entries(PERSONAS)) {
+  const btn = document.createElement('button');
+  btn.className = 'persona-btn';
+  btn.dataset.persona = key;
+  btn.innerHTML = `<span class="icon">${p.icon}</span> `;
+  btn.append(p.label);
   btn.addEventListener('click', () => {
-    currentPersona = btn.dataset.persona;
-    document.querySelectorAll('.persona-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    customWrap.classList.toggle('visible', currentPersona === 'custom');
-    clearOutput();
-    updateButtonState();
+    selectPersona(key);
+    // Shareable link to a persona, e.g. /?p=nicusor
+    history.replaceState(null, '', `?p=${key}`);
+    if (key === 'custom') customPrompt.focus();
   });
-});
+  personaBar.appendChild(btn);
+}
 
 function countWords(text) {
   return text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
@@ -67,6 +98,22 @@ function updateButtonState() {
 
 customPrompt.addEventListener('input', updateButtonState);
 
+// Cmd/Ctrl + Enter translates from either textarea
+kbdHint.textContent = `${/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl'} + Enter to translate`;
+for (const el of [inputEl, customPrompt]) {
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !translateBtn.disabled) {
+      e.preventDefault();
+      translateBtn.click();
+    }
+  });
+}
+
+function errorDetail(res, data) {
+  if (res.status === 429) return 'You have hit the hourly limit. Please try again a bit later.';
+  return data.detail || 'Something went wrong.';
+}
+
 function showError(msg) {
   errorEl.textContent = msg;
   errorEl.style.display = 'block';
@@ -83,6 +130,38 @@ function clearOutput() {
   hideRefinePanel();
 }
 
+// Reads an SSE stream from the backend; calls onChunk per text delta.
+// Returns the error message if the server sent an error event, else null.
+async function readSSE(res, onChunk) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let error = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const parts = buf.split('\n\n');
+    buf = parts.pop(); // incomplete event
+
+    for (const block of parts) {
+      let event = '', data = '';
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event: ')) event = line.slice(7).trim();
+        else if (line.startsWith('data: ')) data = line.slice(6);
+      }
+      if (!data) continue;
+      let parsed;
+      try { parsed = JSON.parse(data); } catch { continue; }
+
+      if (event === 'chunk') onChunk(parsed);
+      else if (event === 'error') error = parsed;
+    }
+  }
+  return error;
+}
+
 // Translate — streaming
 translateBtn.addEventListener('click', async () => {
   const text = inputEl.value.trim();
@@ -91,6 +170,8 @@ translateBtn.addEventListener('click', async () => {
   clearOutput();
   translateBtn.disabled = true;
   translateBtn.innerHTML = `<span class="spinner"></span>${persona.loading}`;
+  outputEl.placeholder = persona.loading;
+  if (IS_MOBILE.matches) outputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 90000);
@@ -108,46 +189,19 @@ translateBtn.addEventListener('click', async () => {
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      showError(`Error ${res.status}: ${data.detail || 'Something went wrong.'}`);
+      showError(errorDetail(res, data));
       return;
     }
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = '';
-    let currentEvent = '';
+    const error = await readSSE(res, (delta) => {
+      outputEl.value += delta;
+      outputEl.classList.add('has-content');
+      outputEl.scrollTop = outputEl.scrollHeight;
+    });
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buf += decoder.decode(value, { stream: true });
-      const parts = buf.split('\n\n');
-      buf = parts.pop(); // incomplete event
-
-      for (const block of parts) {
-        const lines = block.split('\n');
-        let event = currentEvent;
-        let data = '';
-        for (const line of lines) {
-          if (line.startsWith('event: ')) event = line.slice(7).trim();
-          else if (line.startsWith('data: ')) data = line.slice(6);
-        }
-        if (!data) continue;
-        let parsed;
-        try { parsed = JSON.parse(data); } catch { continue; }
-
-        if (event === 'chunk') {
-          outputEl.value += parsed;
-          outputEl.classList.add('has-content');
-          outputEl.scrollTop = outputEl.scrollHeight;
-        } else if (event === 'error') {
-          showError(`API error: ${parsed}`);
-        }
-      }
-    }
-
-    if (outputEl.value) {
+    if (error) {
+      showError(`API error: ${error}`);
+    } else if (outputEl.value) {
       attributionEl.textContent = `— As ${persona.name} would say`;
       copyBtn.disabled = false;
       // Seed session for refinement
@@ -156,7 +210,7 @@ translateBtn.addEventListener('click', async () => {
         currentOutput: outputEl.value,
         persona: currentPersona,
         customPrompt: currentPersona === 'custom' ? customPrompt.value.trim() : '',
-        history: [],
+        instructions: [],
       };
       showRefinePanel();
     }
@@ -170,6 +224,7 @@ translateBtn.addEventListener('click', async () => {
   } finally {
     clearTimeout(timeout);
     translateBtn.innerHTML = 'Translate';
+    outputEl.placeholder = OUTPUT_PLACEHOLDER;
     updateButtonState();
   }
 });
@@ -181,10 +236,28 @@ const chatLog       = document.getElementById('chat-log');
 const refineInput   = document.getElementById('refine-input');
 const refineBtn     = document.getElementById('refine-btn');
 const startOverBtn  = document.getElementById('start-over-btn');
+const refineChips   = document.getElementById('refine-chips');
+
+for (const { label, instruction } of REFINE_SUGGESTIONS) {
+  const chip = document.createElement('button');
+  chip.className = 'refine-chip';
+  chip.textContent = label;
+  chip.addEventListener('click', () => {
+    if (refineBtn.disabled) return;
+    refineInput.value = instruction;
+    refineBtn.click();
+  });
+  refineChips.appendChild(chip);
+}
+
+function setRefineBusy(busy) {
+  refineBtn.disabled = busy;
+  refineChips.querySelectorAll('button').forEach(c => { c.disabled = busy; });
+}
 
 function showRefinePanel() {
   refineSection.classList.add('visible');
-  refineInput.focus();
+  if (!IS_MOBILE.matches) refineInput.focus(); // avoid popping the keyboard over the output
 }
 
 function hideRefinePanel() {
@@ -224,7 +297,7 @@ refineBtn.addEventListener('click', async () => {
   if (!instruction || !session) return;
 
   refineInput.value = '';
-  refineBtn.disabled = true;
+  setRefineBusy(true);
   addBubble('user', instruction);
 
   const aiBubble = addBubble('ai', '');
@@ -239,7 +312,7 @@ refineBtn.addEventListener('click', async () => {
       current_output: session.currentOutput,
       persona: session.persona,
       instruction,
-      history: session.history,
+      previous_instructions: session.instructions.slice(-MAX_PREVIOUS_INSTRUCTIONS),
     };
     if (session.customPrompt) body.custom_prompt = session.customPrompt;
 
@@ -252,51 +325,22 @@ refineBtn.addEventListener('click', async () => {
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      aiBubble.textContent = `Error: ${data.detail || 'Something went wrong.'}`;
-      aiBubble.classList.remove('streaming');
+      aiBubble.textContent = `Error: ${errorDetail(res, data)}`;
       return;
     }
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = '';
     let refined = '';
+    const error = await readSSE(res, (delta) => {
+      refined += delta;
+      aiBubble.textContent = refined;
+      chatLog.scrollTop = chatLog.scrollHeight;
+    });
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      const parts = buf.split('\n\n');
-      buf = parts.pop();
-
-      for (const block of parts) {
-        const lines = block.split('\n');
-        let event = '', data = '';
-        for (const line of lines) {
-          if (line.startsWith('event: ')) event = line.slice(7).trim();
-          else if (line.startsWith('data: ')) data = line.slice(6);
-        }
-        if (!data) continue;
-        let parsed;
-        try { parsed = JSON.parse(data); } catch { continue; }
-
-        if (event === 'chunk') {
-          refined += parsed;
-          aiBubble.textContent = refined;
-          chatLog.scrollTop = chatLog.scrollHeight;
-        } else if (event === 'error') {
-          aiBubble.textContent = `Error: ${parsed}`;
-        }
-      }
-    }
-
-    if (refined) {
-      aiBubble.classList.remove('streaming');
-      // Update session state
-      session.history.push({ role: 'user', content: instruction });
-      session.history.push({ role: 'assistant', content: refined });
+    if (error) {
+      aiBubble.textContent = `Error: ${error}`;
+    } else if (refined) {
+      session.instructions.push(instruction);
       session.currentOutput = refined;
-      // Update main output
       outputEl.value = refined;
       outputEl.classList.add('has-content');
       copyBtn.disabled = false;
@@ -306,11 +350,11 @@ refineBtn.addEventListener('click', async () => {
     aiBubble.textContent = err.name === 'AbortError'
       ? 'Request timed out. Try again.'
       : `Network error: ${err.message}`;
-    aiBubble.classList.remove('streaming');
   } finally {
     clearTimeout(timeout);
-    refineBtn.disabled = false;
-    refineInput.focus();
+    aiBubble.classList.remove('streaming');
+    setRefineBusy(false);
+    if (!IS_MOBILE.matches) refineInput.focus();
   }
 });
 
@@ -327,5 +371,5 @@ copyBtn.addEventListener('click', () => {
 });
 
 // Init
-updateButtonState();
+selectPersona(currentPersona);
 copyBtn.disabled = true;

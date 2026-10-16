@@ -20,6 +20,10 @@
   --boris-light: #eaf4fb;
   --unhinged: #d4500a;
   --unhinged-light: #fff1e8;
+  --scalia: #7b1e2b;
+  --scalia-light: #f9eef0;
+  --nicusor: #8a6500;
+  --nicusor-light: #fbf4e0;
   --custom: #1a7a6e;
   --custom-light: #eaf7f5;
 }
@@ -52,7 +56,7 @@ header h1 {
   letter-spacing: -0.5px;
   color: var(--ink);
 }
-header h1 span { color: var(--greenspan); }
+header h1 span { color: var(--accent, var(--greenspan)); transition: color 0.2s; }
 header p.tagline {
   margin-top: 0.4rem;
   color: var(--ink-light);
@@ -95,6 +99,8 @@ header p.tagline {
 .persona-btn[data-persona="kamala"]    { --pc: var(--kamala);    --pc-light: var(--kamala-light); }
 .persona-btn[data-persona="boris"]     { --pc: var(--boris);     --pc-light: var(--boris-light); }
 .persona-btn[data-persona="unhinged"]  { --pc: var(--unhinged);  --pc-light: var(--unhinged-light); }
+.persona-btn[data-persona="scalia"]    { --pc: var(--scalia);    --pc-light: var(--scalia-light); }
+.persona-btn[data-persona="nicusor"]   { --pc: var(--nicusor);   --pc-light: var(--nicusor-light); }
 .persona-btn[data-persona="custom"]    { --pc: var(--custom);    --pc-light: var(--custom-light); }
 
 .persona-btn.active {
@@ -194,12 +200,17 @@ main {
 #output-text.has-content { background: white; }
 
 /* ── Word Count ── */
-.word-count {
+.input-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
   font-size: 0.78rem;
   color: var(--ink-light);
-  text-align: right;
-  padding-right: 0.25rem;
+  padding: 0 0.25rem;
 }
+.kbd-hint { opacity: 0.7; }
+@media (hover: none) { .kbd-hint { visibility: hidden; } }
+.word-count { margin-left: auto; }
 .word-count.over-limit { color: #c9282d; font-weight: 600; }
 
 /* ── Buttons ── */
@@ -355,7 +366,27 @@ main {
   color: var(--ink);
   border-bottom-left-radius: 3px;
 }
-.chat-bubble.ai.streaming { border-color: var(--greenspan); }
+.chat-bubble.ai.streaming { border-color: var(--accent, var(--greenspan)); }
+.refine-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.6rem;
+}
+.refine-chip {
+  padding: 0.35rem 0.8rem;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: white;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-light);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.refine-chip:hover:not(:disabled) { border-color: var(--accent, var(--ink-light)); color: var(--accent, var(--ink)); }
+.refine-chip:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .chat-input-row {
   display: flex;
@@ -408,3 +439,4 @@ footer {
   font-style: italic;
 }
 footer strong { font-style: normal; font-weight: 600; }
+footer .privacy-note { display: inline-block; margin-top: 0.5rem; font-size: 0.7rem; font-style: normal; opacity: 0.8; }
